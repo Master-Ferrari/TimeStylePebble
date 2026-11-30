@@ -4,7 +4,11 @@
 watchface settings, select **Moon Phase** under **Time & Date**, or **Last
 Sleep / Time Awake** under **Health**. Both fit in the sidebar or bottom bar.
 
-The moon icon shows eight approximate phases calculated offline. The sleep
+The moon icon draws the illuminated disk on a 23-pixel grid. It updates every
+minute with the bright side pointing toward the Sun relative to your local
+horizon. With Moon Phase enabled, the phone sends its position (or the city
+chosen under Location) rounded to 0.1°. The watch keeps calculating offline
+from the last position. Until the first fix it shows celestial north up. The sleep
 widget shows the most recent completed sleep recorded by Pebble Health,
 including naps, followed by the elapsed time since waking. For example,
 `7:42 / 3:18` means 7 hours 42 minutes asleep and 3 hours 18 minutes awake.

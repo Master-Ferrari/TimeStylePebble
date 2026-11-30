@@ -3,6 +3,7 @@
 #include "weather.h"
 #include "settings.h"
 #include "messaging.h"
+#include "moon.h"
 
 static void (*message_processed_callback)(void);
 
@@ -212,12 +213,16 @@ static void inbox_received_callback(DictionaryIterator *iterator, void *context)
 
   bool weatherUpdated = false;
   bool settingsUpdated = false;
+  bool moonUpdated = false;
 
   for (Tuple *t = dict_read_first(iterator); t != NULL;
        t = dict_read_next(iterator)) {
     const MessageField *field;
 
-    if (t->key == MESSAGE_KEY_WeatherCondition) {
+    if (t->key == MESSAGE_KEY_MoonLocation && (t->type == TUPLE_INT || t->type == TUPLE_UINT)
+        && (t->length == 1 || t->length == 2 || t->length == 4)) {
+      moonUpdated = Moon_setLocation(tuple_int32(t));
+    } else if (t->key == MESSAGE_KEY_WeatherCondition) {
       Weather_setCurrentCondition(tuple_int32(t));
       weatherUpdated = true;
     } else if (t->key == MESSAGE_KEY_WeatherForecastCondition) {
@@ -243,7 +248,7 @@ static void inbox_received_callback(DictionaryIterator *iterator, void *context)
   }
 
   // notify the main screen, in case something changed
-  if (weatherUpdated || settingsUpdated) {
+  if (weatherUpdated || settingsUpdated || moonUpdated) {
     message_processed_callback();
   }
 }

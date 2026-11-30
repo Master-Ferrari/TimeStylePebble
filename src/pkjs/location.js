@@ -1,7 +1,7 @@
 /*
  * The location behind weather and sunrise/sunset: either the phone's GPS or
- * a city chosen on the config page. Lives only on the phone; the watch
- * never sees it.
+ * a city chosen on the config page. The Moon widget also uses this source
+ * and sends a position rounded to a tenth of a degree to the watch.
  */
 
 var USE_GPS_KEY = 'location_use_gps';

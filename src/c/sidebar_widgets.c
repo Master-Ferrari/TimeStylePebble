@@ -1,5 +1,6 @@
 #include "sidebar_widgets.h"
 #include "last_sleep.h"
+#include "moon.h"
 #include "languages.h"
 #include "settings.h"
 #include "text_metrics.h"
@@ -409,6 +410,7 @@ void SidebarWidgets_updateTime(struct tm *timeInfo) {
   int minuteOfDay = timeInfo->tm_hour * 60 + timeInfo->tm_min;
 
   currentMinuteOfDay = minuteOfDay;
+  if (dynamicSettings.enableMoonPhase) Moon_update(time(NULL));
 
   if (dynamicSettings.enableBeats) {
     snprintf(currentBeats, sizeof(currentBeats), "%i",
@@ -624,34 +626,9 @@ static int icon_drawn_height(SidebarContent *content) {
                                     : SIDEBAR_ICON_SIZE;
 }
 
-// Eight phases centered on the mean synodic cycle since the new moon at
-// 2000-01-06 18:14 UTC. Neither timezone nor location enters the calculation.
-static void draw_moon(GContext *ctx, GRect frame) {
-  const int lunation = 2551443;
-  int age = (time(NULL) % lunation - 947182440 % lunation + lunation) % lunation;
-  int phase = ((8 * age + lunation / 2) / lunation) % 8;
-  GPoint center = grect_center_point(&frame);
-  graphics_context_set_stroke_color(ctx, activePalette.text);
-  graphics_draw_circle(ctx, center, 11);
-  if (phase == 0) return;
-
-  // Half-width of the disk at each row, from equator to pole. Project
-  // the terminator onto that row; waxing phases are lit on the right.
-  static const uint8_t half_width[] = {10, 10, 10, 10, 9, 9, 8, 7, 6, 4, 0};
-  static const int8_t terminator[] = {100, 71, 0, -71, -100, -71, 0, 71};
-  for (int y = -10; y <= 10; y++) {
-    int edge = half_width[y < 0 ? -y : y];
-    int cut = edge * terminator[phase] / 100;
-    int left = phase <= 4 ? cut : -edge;
-    int right = phase <= 4 ? edge : -cut;
-    graphics_draw_line(ctx, GPoint(center.x + left, center.y + y),
-                       GPoint(center.x + right, center.y + y));
-  }
-}
-
 static void draw_icon(GContext *ctx, SidebarContent *content, GRect iconFrame) {
   if (content->iconKind == SIDEBAR_ICON_MOON) {
-    draw_moon(ctx, iconFrame);
+    Moon_draw(ctx, grect_center_point(&iconFrame), activePalette.text);
     return;
   }
   if (content->iconKind != SIDEBAR_ICON_IMAGE || !content->icon) {

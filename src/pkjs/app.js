@@ -3,6 +3,7 @@ var weather = require('./weather');
 var settingsMapper = require('./settings');
 var worldtime = require('./worldtime');
 var userLocation = require('./location');
+var moon = require('./moon');
 
 var USE_LOCAL_CONFIG = false;
 var BASE_CONFIG_URL = 'https://master-ferrari.github.io/TimeStylePebble/';
@@ -123,6 +124,7 @@ Pebble.addEventListener('ready',
     console.log('JS component is now READY');
 
     userLocation.migrateFromMaster();
+    moon.update(loadCachedWatchSettings(), false);
 
     // updateWeather skips this if weather is disabled or still fresh
     weather.updateWeather();
@@ -142,6 +144,7 @@ Pebble.addEventListener('appmessage',
     if (settingsMapper.isConfigSnapshot(msg.payload)) {
       clearTimeout(cacheRefreshTimeoutId);
       cacheWatchSettings(msg.payload, false);
+      moon.update(msg.payload, false);
 
       if (pendingConfigSnapshot) {
         clearTimeout(pendingConfigSnapshot.timeoutId);
@@ -152,6 +155,7 @@ Pebble.addEventListener('appmessage',
     }
 
     weather.updateWeather();
+    moon.update(loadCachedWatchSettings(), false);
     worldtime.sendOffsetsIfChanged();
   }
 );
@@ -227,6 +231,7 @@ Pebble.addEventListener('webviewclosed', function (e) {
 
       // only once acked, so the mirror never gets ahead of the watch
       cacheWatchSettings(dict, true);
+      moon.update(loadCachedWatchSettings(), true);
 
       // after sending config data, force a weather refresh in case that changed
       weather.updateWeather(true);

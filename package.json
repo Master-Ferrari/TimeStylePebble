@@ -1,7 +1,7 @@
 {
   "name": "timestyle-pebble",
   "author": "Freakified",
-  "version": "8.2.0",
+  "version": "8.3.0",
   "packageManager": "pnpm@12.15.0",
   "keywords": [
     "pebble-watchface"
@@ -85,7 +85,8 @@
       "SettingBatteryDisplay",
       "SettingBatteryHidePercent",
       "SettingBatterySmallText",
-      "SettingDateDisplay"
+      "SettingDateDisplay",
+      "MoonLocation"
     ],
     "resources": {
       "media": [

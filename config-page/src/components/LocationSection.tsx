@@ -90,7 +90,7 @@ export const LocationSection: React.FC = () => {
     <Section title="Location">
       <Toggle
         label="Automatic location"
-        description="Used for weather and sunrise/sunset times"
+        description="Used for weather, sunrise/sunset times, and the Moon’s tilt"
         messageKey="useGpsLocation"
       />
       {!settings.useGpsLocation && !showSearch && (

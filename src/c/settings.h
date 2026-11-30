@@ -133,6 +133,7 @@ typedef struct {
   // whether the watch should periodically ping the phone (weather
   // updates, and world-time DST offset refreshes)
   bool enablePhonePolling;
+  bool enableMoonPhase;
 
   SidebarPalette sidebarPalette;     // "standard" region appearance
   SidebarPalette darkSidebarPalette; // "dark" region appearance

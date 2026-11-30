@@ -366,6 +366,7 @@ void Settings_updateDynamicSettings() {
   dynamicSettings.enableAltTimeZone = false;
   dynamicSettings.enableHeartRate = false;
   dynamicSettings.enablePhonePolling = false;
+  dynamicSettings.enableMoonPhase = false;
 
   // scan the widget slots that can actually render
   // on round both arcs draw from the vertical slot list. The bar needs
@@ -404,8 +405,11 @@ void Settings_updateDynamicSettings() {
       dynamicSettings.enableHeartRate = true;
     }
 
-    // world time widgets need the shifted-clock calculation, plus periodic
-    // phone contact so the city's UTC offset tracks DST changes
+    if (widget == MOON_PHASE) {
+      dynamicSettings.enableMoonPhase = true;
+      dynamicSettings.enablePhonePolling = true;
+    }
+    // Periodically refresh world-time offsets across DST changes.
     if (widget == WORLD_TIME_1 || widget == WORLD_TIME_2) {
       dynamicSettings.enableAltTimeZone = true;
       dynamicSettings.enablePhonePolling = true;

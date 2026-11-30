@@ -119,7 +119,7 @@ export const SettingsPage: React.FC = () => {
 
   // Sunrise & Sunset (15) needs a location, but its times are computed on
   // the phone rather than fetched with the weather
-  const showLocationSection = activeWidgetIds.some((id) => [7, 8, 13, 15, 17].includes(id));
+  const showLocationSection = activeWidgetIds.some((id) => [7, 8, 13, 15, 17, 22].includes(id));
   const showWeatherOptions = activeWidgetIds.some((id) => [7, 8, 13, 17].includes(id));
 
   const showWorldTime1Options = activeWidgetIds.some((id) => id === 3);
