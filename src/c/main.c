@@ -1,5 +1,6 @@
 #include <pebble.h>
 #include "clock_area.h"
+#include "last_sleep.h"
 #include "messaging.h"
 #include "settings.h"
 #include "weather.h"
@@ -161,6 +162,10 @@ static void batteryStateChanged(BatteryChargeState charge_state) {
 // heart rate readings arrive asynchronously; without this the heart rate
 // widget only refreshed on the minute tick, showing stale or no data
 static void healthEventHandler(HealthEventType event, void *context) {
+  if (event == HealthEventSleepUpdate || event == HealthEventSignificantUpdate) {
+    LastSleep_refresh(true);
+    Sidebar_redraw();
+  }
   if(event == HealthEventHeartRateUpdate && dynamicSettings.enableHeartRate) {
     Sidebar_redraw();
   }
@@ -242,6 +247,7 @@ static void init() {
 
 #ifdef PBL_HEALTH
   health_service_events_subscribe(healthEventHandler, NULL);
+  LastSleep_refresh(false);
 #endif
 
   unobstructed_area_service_subscribe((UnobstructedAreaHandlers){

@@ -9,7 +9,11 @@ widget shows the most recent completed sleep recorded by Pebble Health,
 including naps, followed by the elapsed time since waking. For example,
 `7:42 / 3:18` means 7 hours 42 minutes asleep and 3 hours 18 minutes awake.
 Missing readings appear as `--`. While the watch detects sleep, the awake
-reading also shows `--`. The last known session is saved on the watch.
+reading also shows `--`. The watchface searches today and previous days and
+saves the latest completed session locally, including when Pebble Health
+reports a sleep update while another widget is displayed. The awake timer
+continues past midnight. On first install, recovery depends on which
+sessions the watch firmware still exposes.
 
 This fork installs alongside the original TimeStyle and has its own
 [settings page](https://master-ferrari.github.io/TimeStylePebble/).

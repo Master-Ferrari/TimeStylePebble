@@ -1,4 +1,5 @@
 #include "sidebar_widgets.h"
+#include "last_sleep.h"
 #include "languages.h"
 #include "settings.h"
 #include "text_metrics.h"
@@ -409,12 +410,6 @@ void SidebarWidgets_updateTime(struct tm *timeInfo) {
 
   currentMinuteOfDay = minuteOfDay;
 
-#ifdef PBL_HEALTH
-  // also runs on every settings change, so a newly added health widget
-  // finds its value cached before it first draws
-  refresh_health();
-#endif
-
   if (dynamicSettings.enableBeats) {
     snprintf(currentBeats, sizeof(currentBeats), "%i",
              time_get_beats(timeInfo));
@@ -427,6 +422,10 @@ void SidebarWidgets_updateTime(struct tm *timeInfo) {
     update_world_time(&localTime, settings.altclockOffset, &worldTime1Text);
     update_world_time(&localTime, settings.altclock2Offset, &worldTime2Text);
   }
+#ifdef PBL_HEALTH
+  // Health's date calculations may reuse the localtime buffer.
+  refresh_health();
+#endif
 }
 
 SidebarRenderSpec SidebarWidgets_makeRenderSpec(SidebarLayoutMode mode,
@@ -1848,50 +1847,6 @@ static bool is_widget_shown(SidebarWidgetType type) {
   return false;
 }
 
-typedef struct {
-  time_t start;
-  time_t end;
-} SleepSession;
-
-#define LAST_SLEEP_PERSIST_KEY 225
-static SleepSession lastSleep;
-static bool sleepAvailable, currentlyAsleep;
-static time_t sleepQueryTime;
-
-static bool record_last_sleep(HealthActivity activity, time_t start, time_t end,
-                              void *context) {
-  if (activity != HealthActivitySleep || start <= 0 || end <= start ||
-      end > sleepQueryTime || (currentlyAsleep && end == sleepQueryTime)) {
-    return true;
-  }
-  *(SleepSession *)context = (SleepSession){start, end};
-  return false;
-}
-
-static void refresh_last_sleep(void) {
-  time_t now = time(NULL);
-  if (sleepQueryTime && now / 60 == sleepQueryTime / 60) return;
-  if (!sleepQueryTime) {
-    persist_read_data(LAST_SLEEP_PERSIST_KEY, &lastSleep, sizeof(lastSleep));
-  }
-  sleepQueryTime = now;
-  // PebbleOS only exposes recent sessions. Keep the last completed one
-  // across long waking periods and watchface restarts.
-  time_t from = now - 36 * 3600;
-  sleepAvailable = health_service_any_activity_accessible(HealthActivitySleep, from, now)
-                   & HealthServiceAccessibilityMaskAvailable;
-  if (!sleepAvailable) return;
-
-  currentlyAsleep = health_service_peek_current_activities() & HealthActivitySleep;
-  SleepSession latest = {0};
-  health_service_activities_iterate(HealthActivitySleep, from, now, HealthIterationDirectionPast,
-                                    record_last_sleep, &latest);
-  if (latest.end && (latest.start != lastSleep.start || latest.end != lastSleep.end)) {
-    lastSleep = latest;
-    persist_write_data(LAST_SLEEP_PERSIST_KEY, &lastSleep, sizeof(lastSleep));
-  }
-}
-
 /*
  * Reads this minute's health values for the widgets on screen, from the
  * time update rather than while drawing. Health syscalls overflow the
@@ -1921,7 +1876,7 @@ static void refresh_health() {
                                 ? HealthMetricSleepRestfulSeconds
                                 : HealthMetricSleepSeconds);
   }
-  if (is_widget_shown(LAST_SLEEP_AWAKE)) refresh_last_sleep();
+  if (is_widget_shown(LAST_SLEEP_AWAKE)) LastSleep_refresh(false);
 }
 
 // a count like steps or calories: in full, then as "2.7k"/"12k", then
@@ -2075,12 +2030,11 @@ static SidebarContent LastSleepAwake_getContent() {
   content.icon = sleepImage;
   content.iconTopRow = 4;
   content.iconDrawnRows = 18;
-  bool valid = sleepAvailable && lastSleep.start > 0 &&
-               lastSleep.end > lastSleep.start && lastSleep.end <= sleepQueryTime;
-  content.primary = valid ? duration_text(lastSleep.end - lastSleep.start)
-                          : same_text_candidates("--");
-  content.secondary = valid && !currentlyAsleep ? duration_text(sleepQueryTime - lastSleep.end)
+  LastSleepDurations durations = LastSleep_getDurations();
+  content.primary = durations.sleptSeconds >= 0 ? duration_text(durations.sleptSeconds)
                                                 : same_text_candidates("--");
+  content.secondary = durations.awakeSeconds >= 0 ? duration_text(durations.awakeSeconds)
+                                                  : same_text_candidates("--");
   return content;
 }
 
