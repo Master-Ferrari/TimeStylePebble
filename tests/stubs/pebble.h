@@ -18,6 +18,7 @@ HealthServiceAccessibilityMask health_service_any_activity_accessible(unsigned, 
 unsigned health_service_peek_current_activities(void);
 HealthServiceAccessibilityMask health_service_metric_accessible(int, time_t, time_t);
 int health_service_sum_today(int);
+int health_service_sum(int, time_t, time_t);
 void health_service_activities_iterate(unsigned, time_t, time_t, int, HealthActivityIteratorCB, void *);
 int persist_read_data(int, void *, size_t);
 int persist_write_data(int, const void *, size_t);

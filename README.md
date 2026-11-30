@@ -8,18 +8,19 @@ The moon icon draws the illuminated disk on a 23-pixel grid. It updates every
 minute with the bright side pointing toward the Sun relative to your local
 horizon. With Moon Phase enabled, the phone sends its position (or the city
 chosen under Location) rounded to 0.1°. The watch keeps calculating offline
-from the last position. Until the first fix it shows celestial north up. The sleep
-widget shows the most recent completed sleep recorded by Pebble Health,
-including naps, followed by the elapsed time since waking. Sleep intervals
-separated by up to an hour belong to one session. Only the recorded minutes
-asleep count toward its duration. For example,
-`7:42 / 3:18` means 7 hours 42 minutes asleep and 3 hours 18 minutes awake.
-Missing readings appear as `--`. While the watch detects sleep, the awake
-reading also shows `--`. The watchface searches today and previous days and
-saves the latest completed session locally, including when Pebble Health
-reports a sleep update while another widget is displayed. The awake timer
-continues past midnight. On first install, recovery depends on which
-sessions the watch firmware still exposes.
+from the last position. Until the first fix it shows celestial north up.
+
+The sleep widget reads the sleep total for the most recent day with data in
+Pebble Health. The awake timer starts at the end of the main sleep, matching
+the watch’s **Sleep Session** card. Pebble includes short afternoon naps in
+the daily total. On a nap-only day the timer can use the last nap if the
+visible intervals account for the day’s sleep. A long daytime sleep can
+qualify as the main sleep. Times use the watch’s local timezone.
+
+The watchface saves the reading and keeps counting through midnight and days
+without sleep. When only a historical total is available, it shows that
+duration with `--` for the unknown wake time. While Pebble detects sleep the
+awake timer also shows `--`.
 
 This fork installs alongside the original TimeStyle and has its own
 [settings page](https://master-ferrari.github.io/TimeStylePebble/).

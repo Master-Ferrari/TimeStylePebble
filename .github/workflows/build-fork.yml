@@ -21,6 +21,8 @@ jobs:
           "$RUNNER_TEMP/test_sleep"
           "$RUNNER_TEMP/test_sleep" restart
           "$RUNNER_TEMP/test_sleep" correction
+          TZ=Europe/Volgograd "$RUNNER_TEMP/test_sleep" boundaries
+          "$RUNNER_TEMP/test_sleep" archive
       - name: Check pixel geometry and local lunar orientation
         run: |
           gcc -std=c99 -Itests/stubs -Isrc/c tests/moon.c src/c/moon.c -lm -o "$RUNNER_TEMP/test_moon"
