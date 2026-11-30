@@ -10,7 +10,9 @@ horizon. With Moon Phase enabled, the phone sends its position (or the city
 chosen under Location) rounded to 0.1°. The watch keeps calculating offline
 from the last position. Until the first fix it shows celestial north up. The sleep
 widget shows the most recent completed sleep recorded by Pebble Health,
-including naps, followed by the elapsed time since waking. For example,
+including naps, followed by the elapsed time since waking. Sleep intervals
+separated by up to an hour belong to one session. Only the recorded minutes
+asleep count toward its duration. For example,
 `7:42 / 3:18` means 7 hours 42 minutes asleep and 3 hours 18 minutes awake.
 Missing readings appear as `--`. While the watch detects sleep, the awake
 reading also shows `--`. The watchface searches today and previous days and
