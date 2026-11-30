@@ -17,7 +17,7 @@ jobs:
           python-version: '3.12'
       - name: Build the watchface
         run: |
-          pip install pebble-tool
+          pip install uv pebble-tool
           pebble sdk install latest
           pebble build
       - name: Build the settings page

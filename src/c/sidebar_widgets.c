@@ -1848,13 +1848,6 @@ static bool is_widget_shown(SidebarWidgetType type) {
   return false;
 }
 
-/*
- * Reads this minute's health values for the widgets on screen, from the
- * time update rather than while drawing. Health syscalls overflow the
- * stack when made from deep in the render path, which freezes the watch
- * (distance on basalt), so the widgets' getContent should only ever hit
- * the values this caches. Each is read at most once a minute.
- */
 typedef struct {
   time_t start;
   time_t end;
@@ -1899,6 +1892,13 @@ static void refresh_last_sleep(void) {
   }
 }
 
+/*
+ * Reads this minute's health values for the widgets on screen, from the
+ * time update rather than while drawing. Health syscalls overflow the
+ * stack when made from deep in the render path, which freezes the watch
+ * (distance on basalt), so the widgets' getContent should only ever hit
+ * the values this caches. Each is read at most once a minute.
+ */
 static void refresh_health() {
   static int unitsMinute = -1;
 
