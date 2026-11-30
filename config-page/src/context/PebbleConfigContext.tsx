@@ -73,7 +73,8 @@ export const PebbleConfigProvider: React.FC<{ children: React.ReactNode }> = ({ 
     let loaded: Settings;
     try {
       const params = new URLSearchParams(window.location.search);
-      const urlSettings = JSON.parse(params.get('settings') || '{}');
+      const fragment = new URLSearchParams(window.location.hash.slice(1));
+      const urlSettings = JSON.parse(fragment.get('settings') || params.get('settings') || '{}');
       loaded = { ...getDefaultSettings(capabilities), ...urlSettings };
     } catch {
       loaded = getDefaultSettings(capabilities);
@@ -95,7 +96,8 @@ export const PebbleConfigProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   const save = () => {
     const params = new URLSearchParams(window.location.search);
-    const returnTo = params.get('return_to') || 'pebblejs://close#';
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    const returnTo = params.get('return_to') || fragment.get('return_to') || 'pebblejs://close#';
     // Strip internal UI keys that aren't watch settings
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { SETTING_THEME, SETTING_WIDGET_THEME, ...watchSettings } = settings;

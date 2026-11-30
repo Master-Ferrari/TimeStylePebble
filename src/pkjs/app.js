@@ -5,7 +5,7 @@ var worldtime = require('./worldtime');
 var userLocation = require('./location');
 
 var USE_LOCAL_CONFIG = false;
-var BASE_CONFIG_URL = 'https://timestyle-config.freakified.net/';
+var BASE_CONFIG_URL = 'https://master-ferrari.github.io/TimeStylePebble/';
 var LOCAL_CONFIG_URL = 'http://192.168.11.9:3000/';
 var CONFIG_SNAPSHOT_TIMEOUT_MS = 1200;
 var SETTINGS_CACHE_KEY = 'watch_settings_cache';
@@ -30,7 +30,7 @@ function openConfigPage(watchInfo, settings) {
   var configUrl = USE_LOCAL_CONFIG ? LOCAL_CONFIG_URL : BASE_CONFIG_URL;
   var url = configUrl
     + '?watchInfo=' + encodeURIComponent(JSON.stringify(watchInfo))
-    + '&settings=' + encodeURIComponent(JSON.stringify(settings || {}));
+    + '#settings=' + encodeURIComponent(JSON.stringify(settings || {}));
 
   Pebble.openURL(url);
 }

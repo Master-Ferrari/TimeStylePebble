@@ -1,5 +1,21 @@
 # TimeStyle
 
+**TimeStyle Moon** is a fork with two additional widgets. In the phone's
+watchface settings, select **Moon Phase** under **Time & Date**, or **Last
+Sleep / Time Awake** under **Health**. Both fit in the sidebar or bottom bar.
+
+The moon icon shows eight approximate phases calculated offline. The sleep
+widget shows the most recent completed sleep recorded by Pebble Health,
+including naps, followed by the elapsed time since waking. For example,
+`7:42 / 3:18` means 7 hours 42 minutes asleep and 3 hours 18 minutes awake.
+Missing readings appear as `--`. While the watch detects sleep, the awake
+reading also shows `--`. The last known session is saved on the watch.
+
+This fork installs alongside the original TimeStyle and has its own
+[settings page](https://master-ferrari.github.io/TimeStylePebble/).
+Open the [TimeStyle Moon PBW](https://master-ferrari.github.io/TimeStylePebble/TimeStyle-Moon.pbw)
+in the Pebble mobile app to install it.
+
 A stylish, modern watchface for the Pebble watch.
 
 <img src="appstore/banner-01.png" width="360" height="160">

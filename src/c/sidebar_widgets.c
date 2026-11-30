@@ -615,7 +615,7 @@ static void draw_literal_text_at_visible_top(GContext *ctx, const char *text,
 }
 
 static bool has_icon(SidebarContent *content) {
-  return content->iconKind == SIDEBAR_ICON_IMAGE;
+  return content->iconKind != SIDEBAR_ICON_NONE;
 }
 
 // the height a content's icon drawing occupies within its 25-pixel image;
@@ -625,7 +625,36 @@ static int icon_drawn_height(SidebarContent *content) {
                                     : SIDEBAR_ICON_SIZE;
 }
 
+// Eight phases centered on the mean synodic cycle since the new moon at
+// 2000-01-06 18:14 UTC. Neither timezone nor location enters the calculation.
+static void draw_moon(GContext *ctx, GRect frame) {
+  const int lunation = 2551443;
+  int age = (time(NULL) % lunation - 947182440 % lunation + lunation) % lunation;
+  int phase = ((8 * age + lunation / 2) / lunation) % 8;
+  GPoint center = grect_center_point(&frame);
+  graphics_context_set_stroke_color(ctx, activePalette.text);
+  graphics_draw_circle(ctx, center, 11);
+  if (phase == 0) return;
+
+  // Half-width of the disk at each row, from equator to pole. Project
+  // the terminator onto that row; waxing phases are lit on the right.
+  static const uint8_t half_width[] = {10, 10, 10, 10, 9, 9, 8, 7, 6, 4, 0};
+  static const int8_t terminator[] = {100, 71, 0, -71, -100, -71, 0, 71};
+  for (int y = -10; y <= 10; y++) {
+    int edge = half_width[y < 0 ? -y : y];
+    int cut = edge * terminator[phase] / 100;
+    int left = phase <= 4 ? cut : -edge;
+    int right = phase <= 4 ? edge : -cut;
+    graphics_draw_line(ctx, GPoint(center.x + left, center.y + y),
+                       GPoint(center.x + right, center.y + y));
+  }
+}
+
 static void draw_icon(GContext *ctx, SidebarContent *content, GRect iconFrame) {
+  if (content->iconKind == SIDEBAR_ICON_MOON) {
+    draw_moon(ctx, iconFrame);
+    return;
+  }
   if (content->iconKind != SIDEBAR_ICON_IMAGE || !content->icon) {
     return;
   }
@@ -1167,6 +1196,12 @@ void SidebarWidgets_draw(GContext *ctx, SidebarWidgetDefinition *widget,
 
 static SidebarContent Empty_getContent() {
   return empty_content(SIDEBAR_CONTENT_EMPTY);
+}
+
+static SidebarContent MoonPhase_getContent() {
+  SidebarContent content = empty_content(SIDEBAR_CONTENT_ICON);
+  content.iconKind = SIDEBAR_ICON_MOON;
+  return content;
 }
 
 static void battery_text_candidates(uint8_t batteryPercent,
@@ -1820,6 +1855,50 @@ static bool is_widget_shown(SidebarWidgetType type) {
  * (distance on basalt), so the widgets' getContent should only ever hit
  * the values this caches. Each is read at most once a minute.
  */
+typedef struct {
+  time_t start;
+  time_t end;
+} SleepSession;
+
+#define LAST_SLEEP_PERSIST_KEY 225
+static SleepSession lastSleep;
+static bool sleepAvailable, currentlyAsleep;
+static time_t sleepQueryTime;
+
+static bool record_last_sleep(HealthActivity activity, time_t start, time_t end,
+                              void *context) {
+  if (activity != HealthActivitySleep || start <= 0 || end <= start ||
+      end > sleepQueryTime || (currentlyAsleep && end == sleepQueryTime)) {
+    return true;
+  }
+  *(SleepSession *)context = (SleepSession){start, end};
+  return false;
+}
+
+static void refresh_last_sleep(void) {
+  time_t now = time(NULL);
+  if (sleepQueryTime && now / 60 == sleepQueryTime / 60) return;
+  if (!sleepQueryTime) {
+    persist_read_data(LAST_SLEEP_PERSIST_KEY, &lastSleep, sizeof(lastSleep));
+  }
+  sleepQueryTime = now;
+  // PebbleOS only exposes recent sessions. Keep the last completed one
+  // across long waking periods and watchface restarts.
+  time_t from = now - 36 * 3600;
+  sleepAvailable = health_service_any_activity_accessible(HealthActivitySleep, from, now)
+                   & HealthServiceAccessibilityMaskAvailable;
+  if (!sleepAvailable) return;
+
+  currentlyAsleep = health_service_peek_current_activities() & HealthActivitySleep;
+  SleepSession latest = {0};
+  health_service_activities_iterate(HealthActivitySleep, from, now, HealthIterationDirectionPast,
+                                    record_last_sleep, &latest);
+  if (latest.end && (latest.start != lastSleep.start || latest.end != lastSleep.end)) {
+    lastSleep = latest;
+    persist_write_data(LAST_SLEEP_PERSIST_KEY, &lastSleep, sizeof(lastSleep));
+  }
+}
+
 static void refresh_health() {
   static int unitsMinute = -1;
 
@@ -1842,6 +1921,7 @@ static void refresh_health() {
                                 ? HealthMetricSleepRestfulSeconds
                                 : HealthMetricSleepSeconds);
   }
+  if (is_widget_shown(LAST_SLEEP_AWAKE)) refresh_last_sleep();
 }
 
 // a count like steps or calories: in full, then as "2.7k"/"12k", then
@@ -1981,6 +2061,29 @@ static SidebarContent SleepTimer_getContent() {
   return content;
 }
 
+static SidebarTextCandidates duration_text(time_t seconds) {
+  int minutes = seconds / 60;
+  char precise[16], shortHours[12];
+  snprintf(precise, sizeof(precise), "%d:%02d", minutes / 60, minutes % 60);
+  snprintf(shortHours, sizeof(shortHours), "%dh", minutes / 60);
+  return text_candidates(precise, precise, shortHours);
+}
+
+static SidebarContent LastSleepAwake_getContent() {
+  SidebarContent content = empty_content(SIDEBAR_CONTENT_ICON_VALUE_PAIR_DIVIDED);
+  content.iconKind = SIDEBAR_ICON_IMAGE;
+  content.icon = sleepImage;
+  content.iconTopRow = 4;
+  content.iconDrawnRows = 18;
+  bool valid = sleepAvailable && lastSleep.start > 0 &&
+               lastSleep.end > lastSleep.start && lastSleep.end <= sleepQueryTime;
+  content.primary = valid ? duration_text(lastSleep.end - lastSleep.start)
+                          : same_text_candidates("--");
+  content.secondary = valid && !currentlyAsleep ? duration_text(sleepQueryTime - lastSleep.end)
+                                                : same_text_candidates("--");
+  return content;
+}
+
 static SidebarContent HeartRate_getContent() {
   SidebarContent content = empty_content(SIDEBAR_CONTENT_ICON_VALUE);
   content.iconKind = SIDEBAR_ICON_IMAGE;
@@ -2052,6 +2155,8 @@ SidebarWidgetDefinition getSidebarWidgetByType(SidebarWidgetType type) {
     return (SidebarWidgetDefinition){SECONDS, Seconds_getContent, NULL, NULL};
   case AM_PM:
     return (SidebarWidgetDefinition){AM_PM, AmPm_getContent, NULL, NULL};
+  case MOON_PHASE:
+    return (SidebarWidgetDefinition){MOON_PHASE, MoonPhase_getContent, NULL, NULL};
   case WEATHER_CURRENT:
     return (SidebarWidgetDefinition){WEATHER_CURRENT, CurrentWeather_getContent,
                                      NULL, NULL};
@@ -2080,6 +2185,8 @@ SidebarWidgetDefinition getSidebarWidgetByType(SidebarWidgetType type) {
   case SLEEP_TIMER:
     return (SidebarWidgetDefinition){SLEEP_TIMER, SleepTimer_getContent, NULL,
                                      NULL};
+  case LAST_SLEEP_AWAKE:
+    return (SidebarWidgetDefinition){LAST_SLEEP_AWAKE, LastSleepAwake_getContent, NULL, NULL};
   case HEARTRATE:
     return (SidebarWidgetDefinition){HEARTRATE, HeartRate_getContent, NULL,
                                      NULL};

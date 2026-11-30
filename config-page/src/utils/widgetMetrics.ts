@@ -8,6 +8,7 @@ import iconDistance from '../assets/preview/widget_previews/icon_distance.svg?ra
 import iconRain from '../assets/preview/widget_previews/icon_rain.svg?raw';
 import iconHrm from '../assets/preview/widget_previews/icon_hrm.svg?raw';
 import iconSleep from '../assets/preview/widget_previews/icon_sleep.svg?raw';
+import iconMoonPhase from '../assets/preview/widget_previews/icon_moon_phase.svg?raw';
 import iconSunrise from '../assets/preview/widget_previews/icon_sunrise.svg?raw';
 import iconSunset from '../assets/preview/widget_previews/icon_sunset.svg?raw';
 import iconSteps from '../assets/preview/widget_previews/icon_steps.svg?raw';
@@ -48,6 +49,7 @@ export const ICONS = {
   // HEAVY_RAIN.pdc, the icon PrecipChance_getContent() draws
   rain: { svg: iconRain, w: 25, h: 25 },
   sleep: { svg: iconSleep, w: 25, h: 22 },
+  moonPhase: { svg: iconMoonPhase, w: 25, h: 25 },
   steps: { svg: iconSteps, w: 25, h: 18 },
   sunrise: { svg: iconSunrise, w: 25, h: 25 },
   sunset: { svg: iconSunset, w: 25, h: 25 },
@@ -171,6 +173,10 @@ const allWidgetItems = (widgetId: number, settings: Settings,
       return [text('30', 'lg')];
     case 21: // AM/PM: plain text draws in the large font
       return [text('AM', 'lg')];
+    case 22:
+      return [{ type: 'icon', asset: ICONS.moonPhase }];
+    case 23:
+      return [{ type: 'icon', asset: ICONS.sleep }, text('7:42'), { type: 'divider' }, text('3:18')];
     case 6:  // Week Number
       return [labelText('Wk'), text(String(getIsoWeek(now)))];
     case 7:  // Current Weather
@@ -602,6 +608,7 @@ const INLINE_TEXT_CANDIDATES: Record<number, { lead?: string[]; text?: string[] 
   14: { text: TIME_WIDEST },      // World Time 2
   15: { text: TIME_WIDEST },      // Sunrise & Sunset
   20: { text: TIME_WIDEST },      // Next Alarm
+  23: { text: ['12:34/36:00'] },  // a long night and the following waking period
 };
 
 const widestText = (candidates: string[], fontSize: number): string =>
@@ -822,6 +829,7 @@ const BATTERY_ICON_H = 14;         // BatteryMeter_measure's icon height
 // sleep rows 4..21)
 const ICON_DRAWN_ROWS: Record<number, number> = {
   9: 18,   // Sleep: hours/minutes subtext
+  23: 18,  // shares the sleep icon
   10: 15,  // Steps
 };
 const DATE_DAY_TOP_PADDING = 10;        // DATE_CALENDAR_DAY_TOP_PADDING
@@ -876,7 +884,9 @@ export const stackedWidgetHeight = (
       const hasLabel = getWidgetItems(widgetId, settings).length > 1;
       return current + (hasLabel ? sm + STACK_LABEL_GAP : 0);
     }
-    case 8:  // Today's Forecast: icon, high, divider, low
+    case 22:
+      return WATCH_ICON_SIZE;
+    case 8: case 23:  // icon, first value, divider, second value
       return iconValue + STACK_VALUE_GAP + STACK_DIVIDER_H + STACK_VALUE_GAP + current;
     case 9:  // Sleep: icon, hours, minutes subtext
       return icon + md + STACK_VALUE_GAP + sm;

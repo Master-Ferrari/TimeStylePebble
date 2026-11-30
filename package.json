@@ -9,8 +9,8 @@
   "private": true,
   "dependencies": {},
   "pebble": {
-    "displayName": "TimeStyle",
-    "uuid": "4368ffa4-f0fb-4823-90be-f754b076bdaa",
+    "displayName": "TimeStyle Moon",
+    "uuid": "719762d1-85ef-4596-8bc1-063de9a9ef5a",
     "sdkVersion": "3",
     "enableMultiJS": true,
     "targetPlatforms": [

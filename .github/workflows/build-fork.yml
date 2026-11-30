@@ -1,0 +1,43 @@
+name: Build TimeStyle Moon
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build the watchface
+        run: |
+          pip install pebble-tool
+          pebble sdk install latest
+          pebble build
+      - name: Build the settings page
+        working-directory: config-page
+        run: |
+          npm install --global pnpm@12.15.0
+          pnpm install --frozen-lockfile
+          pnpm exec tsc --noEmit
+          pnpm run build
+          cp ../build/*.pbw dist/TimeStyle-Moon.pbw
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: config-page/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4

@@ -25,7 +25,8 @@ typedef enum {
 
 typedef enum {
   SIDEBAR_ICON_NONE = 0,
-  SIDEBAR_ICON_IMAGE
+  SIDEBAR_ICON_IMAGE,
+  SIDEBAR_ICON_MOON
 } SidebarIconKind;
 
 /*
@@ -54,14 +55,16 @@ typedef enum {
   DISTANCE_WALKED           = 18,
   ACTIVE_CALORIES           = 19,
   NEXT_ALARM                = 20,
-  AM_PM                     = 21
+  AM_PM                     = 21,
+  MOON_PHASE                = 22,
+  LAST_SLEEP_AWAKE          = 23
 } SidebarWidgetType;
 
 // whether a stored or received widget id names a real widget (EMPTY
 // included); extend this alongside the enum
 static inline bool SidebarWidgets_isKnownType(uint8_t type) {
   return type == EMPTY ||
-         (type >= BATTERY_METER && type <= AM_PM && type != 16);
+         (type >= BATTERY_METER && type <= LAST_SLEEP_AWAKE && type != 16);
 }
 
 typedef struct {
