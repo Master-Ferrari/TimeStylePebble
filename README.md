@@ -18,8 +18,8 @@ visible intervals account for the day’s sleep. A long daytime sleep can
 qualify as the main sleep. Times use the watch’s local timezone.
 
 Between the two times, a small inverse-color badge shows time awake divided
-by time asleep, rounded to two decimal places. For example, 12 hours awake
-after 8 hours asleep gives `1.50`. The badge follows the decimal separator
+by time asleep, rounded to one decimal place. For example, 12 hours awake
+after 8 hours asleep gives `1.5`. The badge follows the decimal separator
 setting and shows `--` if either duration is missing or sleep is zero.
 
 The watchface saves the reading and keeps counting through midnight and days

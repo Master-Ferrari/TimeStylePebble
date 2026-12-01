@@ -3,7 +3,7 @@
 
 #ifdef PBL_HEALTH
 typedef struct {
-  char text[14];  // Longest possible ratio is 2147483647.00
+  char text[13];  // Longest possible ratio is 2147483647.0
   uint8_t columns;
   uint8_t width;
   uint8_t height;

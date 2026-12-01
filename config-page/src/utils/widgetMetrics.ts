@@ -50,7 +50,7 @@ export const ICONS = {
   // HEAVY_RAIN.pdc, the icon PrecipChance_getContent() draws
   rain: { svg: iconRain, w: 25, h: 25 },
   sleep: { svg: iconSleep, w: 25, h: 22 },
-  sleepRatio: { svg: sleepRatio, w: 17, h: 9 },  // 3:18 awake / 7:42 asleep = 0.43
+  sleepRatio: { svg: sleepRatio, w: 16, h: 9 },  // 3:18 awake / 7:42 asleep rounds to 0.4
   moonPhase: { svg: iconMoonPhase, w: 25, h: 25 },
   steps: { svg: iconSteps, w: 25, h: 18 },
   sunrise: { svg: iconSunrise, w: 25, h: 25 },
