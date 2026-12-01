@@ -149,7 +149,7 @@ const textNode = (
     capTop: number,
     fontSize: number,
     fill: string,
-    anchor: 'middle' | 'start' = 'middle'
+    anchor: 'middle' | 'start' | 'end' = 'middle'
 ) => (
     // sat on its baseline so the caps span exactly capTop..capTop+capH,
     // the box the watch's text metrics lay out
@@ -278,18 +278,21 @@ const renderItemsStacked = (
 const renderInlineWidget = (
     parts: InlineParts,
     x: number,
+    width: number,
     centerY: number,
     colors: RegionColors,
     fonts: PreviewFonts
 ) => {
     const nodes: React.ReactNode[] = [];
     let cursor = x;
+    const side = parts.centerBadge ? (width - ICONS.sleepRatio.w) / 2 - INLINE_GAP : Infinity;
 
     if (parts.lead) {
-        const fitted = fitText(parts.lead, 'current', fonts);
-        nodes.push(textNode('lead', parts.lead, cursor, centerY - fitted.capH / 2,
-                            fitted.fontSize, colors.text, 'start'));
-        cursor += fitted.w + INLINE_GAP;
+        const fitted = fitText(parts.lead, 'current', fonts, side);
+        const textX = parts.centerBadge ? cursor + side : cursor;
+        nodes.push(textNode('lead', parts.lead, textX, centerY - fitted.capH / 2,
+                            fitted.fontSize, colors.text, parts.centerBadge ? 'end' : 'start'));
+        cursor += (parts.centerBadge ? side : fitted.w) + INLINE_GAP;
     }
 
     if (parts.icon) {
@@ -307,7 +310,7 @@ const renderInlineWidget = (
     }
 
     if (parts.text) {
-        const fitted = fitText(parts.text, parts.textFont ?? 'current', fonts);
+        const fitted = fitText(parts.text, parts.textFont ?? 'current', fonts, side);
         nodes.push(textNode('text', parts.text, cursor, centerY - fitted.capH / 2,
                             fitted.fontSize, colors.text, 'start'));
     }
@@ -454,9 +457,9 @@ const RectPreview: React.FC<{ effectiveSettings: Settings; capabilities: Capabil
         const parts = slots
             .map((slot) => getInlineParts(slot.id, s, slot.hidden))
             .filter((p): p is InlineParts => p !== null);
-        const widths = parts.map((p) => measureInline(p, fonts));
-        const totalW = widths.reduce((a, b) => a + b, 0);
         const contentW = barW - WATCH_BAR_PADDING_X * 2;
+        const widths = parts.map((p) => measureInline(p, fonts, contentW));
+        const totalW = widths.reduce((a, b) => a + b, 0);
         const gapCount = parts.length - 1;
 
         let gap = m.barWidgetGap;
@@ -471,7 +474,7 @@ const RectPreview: React.FC<{ effectiveSettings: Settings; capabilities: Capabil
 
         const content = parts.map((p, i) => {
             const node = (
-                <g key={`bar-${i}`}>{renderInlineWidget(p, x, barY + barH / 2, barColors, fonts)}</g>
+                <g key={`bar-${i}`}>{renderInlineWidget(p, x, widths[i], barY + barH / 2, barColors, fonts)}</g>
             );
             x += widths[i] + gap;
             return node;
@@ -643,11 +646,12 @@ const RoundPreview: React.FC<{ effectiveSettings: Settings; capabilities: Capabi
         if (!parts) return null;
 
         const barY = S - bar.bottomPadding - bar.height;
+        const width = measureInline(parts, fonts, bar.width - 2 * bar.paddingX);
         const x = Math.max(
             (S - bar.width) / 2 + WATCH_BAR_PADDING_X_COMPACT,
-            (S - measureInline(parts, fonts)) / 2
+            (S - width) / 2
         );
-        return <g>{renderInlineWidget(parts, x, barY + bar.height / 2, darkRegionColors(s), fonts)}</g>;
+        return <g>{renderInlineWidget(parts, x, width, barY + bar.height / 2, darkRegionColors(s), fonts)}</g>;
     };
 
     /* Time: update_clock_area_layer() insets the round clock top and

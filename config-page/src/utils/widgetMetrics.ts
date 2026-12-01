@@ -327,6 +327,7 @@ export interface InlineParts {
   icon?: { asset: IconAsset } | { calendar: string };
   text: string;
   textFont?: FontRole;
+  centerBadge: boolean;
 }
 
 /* Collapse a widget's stacked item list into the inline form the narrow
@@ -363,19 +364,21 @@ export const getInlineParts = (
     }
   }
 
-  return { lead, icon, text: textParts.join(''), textFont };
+  return { lead, icon, text: textParts.join(''), textFont, centerBadge: widgetId === 23 };
 };
 
-export const measureInline = (parts: InlineParts, fonts: PreviewFonts): number => {
-  let w = 0;
-  if (parts.lead) w += fitText(parts.lead, 'current', fonts).w + INLINE_GAP;
-  if (parts.icon) {
-    const asset = 'asset' in parts.icon ? parts.icon.asset : ICONS.date;
-    w += asset.w;
-    if (parts.text) w += INLINE_GAP;
-  }
-  if (parts.text) w += fitText(parts.text, parts.textFont ?? 'current', fonts).w;
-  return w;
+const inlinePartsWidth = (parts: InlineParts, lead: number, trail: number, gap: number): number => {
+  const icon = parts.icon;
+  const graphic = icon ? ('asset' in icon ? icon.asset.w : ICONS.date.w) : 0;
+  if (parts.centerBadge) return graphic + 2 * (Math.max(lead, trail) + gap);
+  return graphic + lead + trail + (parts.lead ? gap : 0) + (icon && parts.text ? gap : 0);
+};
+
+export const measureInline = (parts: InlineParts, fonts: PreviewFonts, maxWidth = Infinity): number => {
+  const lead = parts.lead ? fitText(parts.lead, 'current', fonts).w : 0;
+  const trail = parts.text ? fitText(parts.text, parts.textFont ?? 'current', fonts).w : 0;
+  const width = inlinePartsWidth(parts, lead, trail, INLINE_GAP);
+  return parts.centerBadge ? Math.min(width, maxWidth) : width;
 };
 
 /* ── Watch ruler (real watch pixels) ──────────────────────────────────
@@ -661,14 +664,9 @@ export const inlineWidgetWidth = (
   const parts = widestInlineParts(widgetId, settings, textFontSize, hidden);
   if (!parts) return 0;
 
-  let w = 0;
-  if (parts.lead) w += textWidth(parts.lead, fontSize) + WATCH_TEXT_ALLOWANCE + WATCH_ITEM_GAP;
-  if (parts.icon) {
-    w += 'asset' in parts.icon ? parts.icon.asset.w : WATCH_ICON_SIZE;
-    if (parts.text) w += WATCH_ITEM_GAP;
-  }
-  if (parts.text) w += textWidth(parts.text, textFontSize) + WATCH_TEXT_ALLOWANCE;
-  return w;
+  const lead = parts.lead ? textWidth(parts.lead, fontSize) + WATCH_TEXT_ALLOWANCE : 0;
+  const trail = parts.text ? textWidth(parts.text, textFontSize) + WATCH_TEXT_ALLOWANCE : 0;
+  return inlinePartsWidth(parts, lead, trail, WATCH_ITEM_GAP);
 };
 
 /**

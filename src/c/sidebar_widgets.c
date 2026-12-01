@@ -2022,8 +2022,10 @@ static SidebarMeasure LastSleepAwake_measure(SidebarRenderSpec *spec) {
     return (SidebarMeasure){spec->contentWidth,
                             2 * h + 2 * SIDEBAR_STACKED_VALUE_GAP + badge.height};
   }
-  int w = sleep_label_width(&scratchContent.primary) + sleep_label_width(&scratchContent.secondary)
-          + 2 * SIDEBAR_INLINE_ITEM_GAP + badge.width;
+  int sleptWidth = sleep_label_width(&scratchContent.primary);
+  int awakeWidth = sleep_label_width(&scratchContent.secondary);
+  int side = sleptWidth > awakeWidth ? sleptWidth : awakeWidth;
+  int w = badge.width + 2 * (side + SIDEBAR_INLINE_ITEM_GAP);
   return (SidebarMeasure){w, h > badge.height ? h : badge.height};
 }
 
@@ -2031,24 +2033,16 @@ static void LastSleepAwake_draw(GContext *ctx, GRect frame, SidebarRenderSpec *s
   SleepRatioBadge badge = load_sleep_labels(spec->contentWidth);
   int h = single_text_height();
   if (spec->mode == SIDEBAR_LAYOUT_INLINE) {
-    int space = frame.size.w - badge.width - 2 * SIDEBAR_INLINE_ITEM_GAP;
-    int left = sleep_label_width(&scratchContent.primary);
-    int right = sleep_label_width(&scratchContent.secondary);
-    // On a narrow bar, leave a short label its natural width and share
-    // the remaining space when both labels need the fallback font.
-    if (left + right > space && left > space / 2) {
-      left = space - right;
-      if (left < space / 2) left = space / 2;
-    }
+    int badgeX = text_x(frame, badge.width);
+    int side = badgeX - frame.origin.x - SIDEBAR_INLINE_ITEM_GAP;
     int top = frame.origin.y + (frame.size.h - h) / 2;
-    int badgeX = frame.origin.x + left + SIDEBAR_INLINE_ITEM_GAP;
     draw_text_at_visible_top_aligned(ctx, &scratchContent.primary, frame.origin.x, top,
-        left, left, currentSidebarFont, fallbackSidebarFont, fontMetrics.current,
+        side, side, currentSidebarFont, fallbackSidebarFont, fontMetrics.current,
         fallback_current_metrics(), GTextAlignmentRight);
     sleep_ratio_draw(ctx, badgeX, frame.origin.y + (frame.size.h - badge.height) / 2,
                      &badge, activePalette.text, activePalette.background);
     draw_text_at_visible_top_aligned(ctx, &scratchContent.secondary,
-        badgeX + badge.width + SIDEBAR_INLINE_ITEM_GAP, top, space - left, space - left,
+        badgeX + badge.width + SIDEBAR_INLINE_ITEM_GAP, top, side, side,
         currentSidebarFont, fallbackSidebarFont, fontMetrics.current,
         fallback_current_metrics(), GTextAlignmentLeft);
     return;
