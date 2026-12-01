@@ -2004,11 +2004,11 @@ static SidebarTextCandidates duration_text(int32_t seconds) {
 }
 
 NOINLINE_DRAW
-static LastSleepDurations load_sleep_labels(void) {
+static SleepRatioBadge load_sleep_labels(int width) {
   LastSleepDurations durations = LastSleep_getDurations();
   scratchContent.primary = duration_text(durations.sleptSeconds);
   scratchContent.secondary = duration_text(durations.awakeSeconds);
-  return durations;
+  return sleep_ratio_badge(durations, settings.decimalSeparator, width);
 }
 
 static int sleep_label_width(SidebarTextCandidates *label) {
@@ -2016,22 +2016,22 @@ static int sleep_label_width(SidebarTextCandidates *label) {
 }
 
 static SidebarMeasure LastSleepAwake_measure(SidebarRenderSpec *spec) {
+  SleepRatioBadge badge = load_sleep_labels(spec->contentWidth);
   int h = single_text_height();
   if (spec->mode == SIDEBAR_LAYOUT_STACKED) {
     return (SidebarMeasure){spec->contentWidth,
-                            2 * h + 2 * SIDEBAR_STACKED_VALUE_GAP + SLEEP_RATIO_HEIGHT};
+                            2 * h + 2 * SIDEBAR_STACKED_VALUE_GAP + badge.height};
   }
-  load_sleep_labels();
   int w = sleep_label_width(&scratchContent.primary) + sleep_label_width(&scratchContent.secondary)
-          + 2 * SIDEBAR_INLINE_ITEM_GAP + SLEEP_RATIO_WIDTH;
-  return (SidebarMeasure){w, h > SLEEP_RATIO_HEIGHT ? h : SLEEP_RATIO_HEIGHT};
+          + 2 * SIDEBAR_INLINE_ITEM_GAP + badge.width;
+  return (SidebarMeasure){w, h > badge.height ? h : badge.height};
 }
 
 static void LastSleepAwake_draw(GContext *ctx, GRect frame, SidebarRenderSpec *spec) {
-  LastSleepDurations durations = load_sleep_labels();
+  SleepRatioBadge badge = load_sleep_labels(spec->contentWidth);
   int h = single_text_height();
   if (spec->mode == SIDEBAR_LAYOUT_INLINE) {
-    int space = frame.size.w - SLEEP_RATIO_WIDTH - 2 * SIDEBAR_INLINE_ITEM_GAP;
+    int space = frame.size.w - badge.width - 2 * SIDEBAR_INLINE_ITEM_GAP;
     int left = sleep_label_width(&scratchContent.primary);
     int right = sleep_label_width(&scratchContent.secondary);
     // On a narrow bar, leave a short label its natural width and share
@@ -2041,14 +2041,14 @@ static void LastSleepAwake_draw(GContext *ctx, GRect frame, SidebarRenderSpec *s
       if (left < space / 2) left = space / 2;
     }
     int top = frame.origin.y + (frame.size.h - h) / 2;
-    int chartX = frame.origin.x + left + SIDEBAR_INLINE_ITEM_GAP;
+    int badgeX = frame.origin.x + left + SIDEBAR_INLINE_ITEM_GAP;
     draw_text_at_visible_top_aligned(ctx, &scratchContent.primary, frame.origin.x, top,
         left, left, currentSidebarFont, fallbackSidebarFont, fontMetrics.current,
         fallback_current_metrics(), GTextAlignmentRight);
-    sleep_ratio_draw(ctx, chartX, frame.origin.y + (frame.size.h - SLEEP_RATIO_HEIGHT) / 2,
-                     activePalette.text, durations);
+    sleep_ratio_draw(ctx, badgeX, frame.origin.y + (frame.size.h - badge.height) / 2,
+                     &badge, activePalette.text, activePalette.background);
     draw_text_at_visible_top_aligned(ctx, &scratchContent.secondary,
-        chartX + SLEEP_RATIO_WIDTH + SIDEBAR_INLINE_ITEM_GAP, top, space - left, space - left,
+        badgeX + badge.width + SIDEBAR_INLINE_ITEM_GAP, top, space - left, space - left,
         currentSidebarFont, fallbackSidebarFont, fontMetrics.current,
         fallback_current_metrics(), GTextAlignmentLeft);
     return;
@@ -2056,13 +2056,13 @@ static void LastSleepAwake_draw(GContext *ctx, GRect frame, SidebarRenderSpec *s
 
   int w = render_width(spec);
   int x = text_x(frame, w);
-  int chartY = frame.origin.y + h + SIDEBAR_STACKED_VALUE_GAP;
+  int badgeY = frame.origin.y + h + SIDEBAR_STACKED_VALUE_GAP;
   draw_text_at_visible_top(ctx, &scratchContent.primary, x, frame.origin.y, w, spec->contentWidth,
                            currentSidebarFont, fallbackSidebarFont, fontMetrics.current,
                            fallback_current_metrics());
-  sleep_ratio_draw(ctx, text_x(frame, SLEEP_RATIO_WIDTH), chartY, activePalette.text, durations);
+  sleep_ratio_draw(ctx, text_x(frame, badge.width), badgeY, &badge, activePalette.text, activePalette.background);
   draw_text_at_visible_top(ctx, &scratchContent.secondary, x,
-                           chartY + SLEEP_RATIO_HEIGHT + SIDEBAR_STACKED_VALUE_GAP,
+                           badgeY + badge.height + SIDEBAR_STACKED_VALUE_GAP,
                            w, spec->contentWidth, currentSidebarFont, fallbackSidebarFont,
                            fontMetrics.current, fallback_current_metrics());
 }

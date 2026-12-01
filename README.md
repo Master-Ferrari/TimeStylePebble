@@ -17,10 +17,10 @@ the daily total. On a nap-only day the timer can use the last nap if the
 visible intervals account for the day’s sleep. A long daytime sleep can
 qualify as the main sleep. Times use the watch’s local timezone.
 
-Between the two times, the left bar represents sleep and the right bar
-represents time awake. The larger value fills eight pixels above a shared
-baseline. The other bar scales in proportion. The baseline appears alone
-when either reading is missing or both are zero.
+Between the two times, a small inverse-color badge shows time awake divided
+by time asleep, rounded to two decimal places. For example, 12 hours awake
+after 8 hours asleep gives `1.50`. The badge follows the decimal separator
+setting and shows `--` if either duration is missing or sleep is zero.
 
 The watchface saves the reading and keeps counting through midnight and days
 without sleep. When only a historical total is available, it shows that

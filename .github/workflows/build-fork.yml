@@ -25,7 +25,7 @@ jobs:
           "$RUNNER_TEMP/test_sleep" archive
       - name: Check widget pixel geometry and local lunar orientation
         run: |
-          gcc -std=c99 -DPBL_HEALTH -Itests/stubs -Isrc/c tests/sleep_ratio.c -o "$RUNNER_TEMP/test_ratio"
+          gcc -std=c99 -DPBL_HEALTH -Itests/stubs -Isrc/c tests/sleep_ratio.c src/c/sleep_ratio.c -o "$RUNNER_TEMP/test_ratio"
           "$RUNNER_TEMP/test_ratio"
           gcc -std=c99 -Itests/stubs -Isrc/c tests/moon.c src/c/moon.c -lm -o "$RUNNER_TEMP/test_moon"
           node tests/moon.js "$RUNNER_TEMP/test_moon"

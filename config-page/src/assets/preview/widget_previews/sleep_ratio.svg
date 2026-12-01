@@ -1,3 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 9 9" shape-rendering="crispEdges">
-  <path fill="currentColor" d="M0 0h3v8H0z M6 5h3v3H6z M0 8h9v1H0z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="17" height="9" viewBox="0 0 17 9" shape-rendering="crispEdges">
+  <defs>
+    <path id="dot" d="M6 6h1v1H6z"/>
+    <path id="comma" d="M6 6h1v1H6z M5 7h1v1H5z"/>
+    <mask id="digits" maskUnits="userSpaceOnUse" x="0" y="0" width="17" height="9">
+      <rect width="17" height="9" fill="white"/>
+      <g fill="black">
+        <path fill-rule="evenodd" d="M1 2h3v5H1z M2 3h1v3H2z"/>
+        <use href="#dot"/>
+        <path d="M9 2h1v2h1V2h1v5h-1V5H9z M13 2h3v5h-3V6h2V5h-2V4h2V3h-2z"/>
+      </g>
+    </mask>
+  </defs>
+  <path fill="currentColor" mask="url(#digits)" d="M1 0h15v1h1v7h-1v1H1V8H0V1h1z"/>
 </svg>
