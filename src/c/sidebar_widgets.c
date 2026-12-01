@@ -1,5 +1,6 @@
 #include "sidebar_widgets.h"
 #include "last_sleep.h"
+#include "sleep_ratio.h"
 #include "moon.h"
 #include "languages.h"
 #include "settings.h"
@@ -1993,7 +1994,8 @@ static SidebarContent SleepTimer_getContent() {
   return content;
 }
 
-static SidebarTextCandidates duration_text(time_t seconds) {
+static SidebarTextCandidates duration_text(int32_t seconds) {
+  if (seconds < 0) return same_text_candidates("--");
   int minutes = seconds / 60;
   char precise[16], shortHours[12];
   snprintf(precise, sizeof(precise), "%d:%02d", minutes / 60, minutes % 60);
@@ -2001,18 +2003,68 @@ static SidebarTextCandidates duration_text(time_t seconds) {
   return text_candidates(precise, precise, shortHours);
 }
 
-static SidebarContent LastSleepAwake_getContent() {
-  SidebarContent content = empty_content(SIDEBAR_CONTENT_ICON_VALUE_PAIR_DIVIDED);
-  content.iconKind = SIDEBAR_ICON_IMAGE;
-  content.icon = sleepImage;
-  content.iconTopRow = 4;
-  content.iconDrawnRows = 18;
+NOINLINE_DRAW
+static LastSleepDurations load_sleep_labels(void) {
   LastSleepDurations durations = LastSleep_getDurations();
-  content.primary = durations.sleptSeconds >= 0 ? duration_text(durations.sleptSeconds)
-                                                : same_text_candidates("--");
-  content.secondary = durations.awakeSeconds >= 0 ? duration_text(durations.awakeSeconds)
-                                                  : same_text_candidates("--");
-  return content;
+  scratchContent.primary = duration_text(durations.sleptSeconds);
+  scratchContent.secondary = duration_text(durations.awakeSeconds);
+  return durations;
+}
+
+static int sleep_label_width(SidebarTextCandidates *label) {
+  return candidates_full_width(label, currentSidebarFont, fontMetrics.current);
+}
+
+static SidebarMeasure LastSleepAwake_measure(SidebarRenderSpec *spec) {
+  int h = single_text_height();
+  if (spec->mode == SIDEBAR_LAYOUT_STACKED) {
+    return (SidebarMeasure){spec->contentWidth,
+                            2 * h + 2 * SIDEBAR_STACKED_VALUE_GAP + SLEEP_RATIO_HEIGHT};
+  }
+  load_sleep_labels();
+  int w = sleep_label_width(&scratchContent.primary) + sleep_label_width(&scratchContent.secondary)
+          + 2 * SIDEBAR_INLINE_ITEM_GAP + SLEEP_RATIO_WIDTH;
+  return (SidebarMeasure){w, h > SLEEP_RATIO_HEIGHT ? h : SLEEP_RATIO_HEIGHT};
+}
+
+static void LastSleepAwake_draw(GContext *ctx, GRect frame, SidebarRenderSpec *spec) {
+  LastSleepDurations durations = load_sleep_labels();
+  int h = single_text_height();
+  if (spec->mode == SIDEBAR_LAYOUT_INLINE) {
+    int space = frame.size.w - SLEEP_RATIO_WIDTH - 2 * SIDEBAR_INLINE_ITEM_GAP;
+    int left = sleep_label_width(&scratchContent.primary);
+    int right = sleep_label_width(&scratchContent.secondary);
+    // On a narrow bar, leave a short label its natural width and share
+    // the remaining space when both labels need the fallback font.
+    if (left + right > space && left > space / 2) {
+      left = space - right;
+      if (left < space / 2) left = space / 2;
+    }
+    int top = frame.origin.y + (frame.size.h - h) / 2;
+    int chartX = frame.origin.x + left + SIDEBAR_INLINE_ITEM_GAP;
+    draw_text_at_visible_top_aligned(ctx, &scratchContent.primary, frame.origin.x, top,
+        left, left, currentSidebarFont, fallbackSidebarFont, fontMetrics.current,
+        fallback_current_metrics(), GTextAlignmentRight);
+    sleep_ratio_draw(ctx, chartX, frame.origin.y + (frame.size.h - SLEEP_RATIO_HEIGHT) / 2,
+                     activePalette.text, durations);
+    draw_text_at_visible_top_aligned(ctx, &scratchContent.secondary,
+        chartX + SLEEP_RATIO_WIDTH + SIDEBAR_INLINE_ITEM_GAP, top, space - left, space - left,
+        currentSidebarFont, fallbackSidebarFont, fontMetrics.current,
+        fallback_current_metrics(), GTextAlignmentLeft);
+    return;
+  }
+
+  int w = render_width(spec);
+  int x = text_x(frame, w);
+  int chartY = frame.origin.y + h + SIDEBAR_STACKED_VALUE_GAP;
+  draw_text_at_visible_top(ctx, &scratchContent.primary, x, frame.origin.y, w, spec->contentWidth,
+                           currentSidebarFont, fallbackSidebarFont, fontMetrics.current,
+                           fallback_current_metrics());
+  sleep_ratio_draw(ctx, text_x(frame, SLEEP_RATIO_WIDTH), chartY, activePalette.text, durations);
+  draw_text_at_visible_top(ctx, &scratchContent.secondary, x,
+                           chartY + SLEEP_RATIO_HEIGHT + SIDEBAR_STACKED_VALUE_GAP,
+                           w, spec->contentWidth, currentSidebarFont, fallbackSidebarFont,
+                           fontMetrics.current, fallback_current_metrics());
 }
 
 static SidebarContent HeartRate_getContent() {
@@ -2117,7 +2169,7 @@ SidebarWidgetDefinition getSidebarWidgetByType(SidebarWidgetType type) {
     return (SidebarWidgetDefinition){SLEEP_TIMER, SleepTimer_getContent, NULL,
                                      NULL};
   case LAST_SLEEP_AWAKE:
-    return (SidebarWidgetDefinition){LAST_SLEEP_AWAKE, LastSleepAwake_getContent, NULL, NULL};
+    return (SidebarWidgetDefinition){LAST_SLEEP_AWAKE, NULL, LastSleepAwake_measure, LastSleepAwake_draw};
   case HEARTRATE:
     return (SidebarWidgetDefinition){HEARTRATE, HeartRate_getContent, NULL,
                                      NULL};

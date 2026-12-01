@@ -137,7 +137,8 @@ const getTintedIconDataUri = (svg: string, colors: RegionColors) => {
     // white #FFFFFF, and a bare /#fff/ would leave its tail behind. One
     // pass, so a black fill (dark themes) isn't then re-tinted as stroke.
     const tinted = svg.replace(/#(?:fff(?:fff)?|000(?:000)?)\b/gi, (hex) =>
-        hex[1].toLowerCase() === 'f' ? colors.iconFill : colors.iconStroke);
+        hex[1].toLowerCase() === 'f' ? colors.iconFill : colors.iconStroke)
+        .replace(/currentColor/g, colors.text);
     return `data:image/svg+xml;utf8,${encodeURIComponent(tinted)}`;
 };
 
