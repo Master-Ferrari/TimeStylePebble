@@ -2008,7 +2008,7 @@ static SleepRatioBadge load_sleep_labels(int width) {
   LastSleepDurations durations = LastSleep_getDurations();
   scratchContent.primary = duration_text(durations.sleptSeconds);
   scratchContent.secondary = duration_text(durations.awakeSeconds);
-  return sleep_ratio_badge(durations, settings.decimalSeparator, width);
+  return sleep_ratio_badge(durations, width);
 }
 
 static int sleep_label_width(SidebarTextCandidates *label) {

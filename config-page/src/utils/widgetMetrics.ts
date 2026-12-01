@@ -50,7 +50,7 @@ export const ICONS = {
   // HEAVY_RAIN.pdc, the icon PrecipChance_getContent() draws
   rain: { svg: iconRain, w: 25, h: 25 },
   sleep: { svg: iconSleep, w: 25, h: 22 },
-  sleepRatio: { svg: sleepRatio, w: 16, h: 9 },  // 3:18 awake / 7:42 asleep rounds to 0.4
+  sleepRatio: { svg: sleepRatio, w: 15, h: 11 },  // 2:00 awake / 10:00 asleep displays as 02
   moonPhase: { svg: iconMoonPhase, w: 25, h: 25 },
   steps: { svg: iconSteps, w: 25, h: 18 },
   sunrise: { svg: iconSunrise, w: 25, h: 25 },
@@ -177,12 +177,8 @@ const allWidgetItems = (widgetId: number, settings: Settings,
       return [text('AM', 'lg')];
     case 22:
       return [{ type: 'icon', asset: ICONS.moonPhase }];
-    case 23: {
-      const badge = settings.decimalSeparator === ','
-        ? { ...ICONS.sleepRatio, svg: sleepRatio.replace('href="#dot"', 'href="#comma"') }
-        : ICONS.sleepRatio;
-      return [text('7:42'), { type: 'icon', asset: badge }, text('3:18')];
-    }
+    case 23:
+      return [text('10:00'), { type: 'icon', asset: ICONS.sleepRatio }, text('2:00')];
     case 6:  // Week Number
       return [labelText('Wk'), text(String(getIsoWeek(now)))];
     case 7:  // Current Weather

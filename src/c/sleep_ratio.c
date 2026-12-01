@@ -3,33 +3,35 @@
 #ifdef PBL_HEALTH
 #include <string.h>
 
-// Four-pixel digits have a heavier stem and keep an open counter in 0, 6, 8 and 9.
-enum { GLYPH_WIDTH = 4, GLYPH_ADVANCE = GLYPH_WIDTH + 1 };
-static const char symbols[] = "0123456789.,-";
-static const uint8_t glyphs[][6] = {
-  {15, 13, 13, 13, 15}, {6, 14, 6, 6, 15}, {15, 3, 15, 12, 15}, {15, 3, 15, 3, 15},
-  {11, 11, 15, 3, 3}, {15, 12, 15, 3, 15}, {15, 12, 15, 13, 15}, {15, 3, 6, 6, 6},
-  {15, 13, 15, 13, 15}, {15, 11, 15, 3, 15},
-  {0, 0, 0, 0, 6}, {0, 0, 0, 0, 6, 4}, {0, 0, 15, 0, 0}
+enum { GLYPH_WIDTH = 5, GLYPH_HEIGHT = 7, GLYPH_ADVANCE = GLYPH_WIDTH + 1, BADGE_PADDING = 2 };
+// Bold five-by-seven digits followed by the dash for unavailable readings.
+static const uint8_t glyphs[][GLYPH_HEIGHT] = {
+  {14, 27, 27, 27, 27, 27, 14}, {6, 14, 30, 6, 6, 6, 31},
+  {14, 27, 3, 6, 12, 24, 31},   {30, 3, 3, 14, 3, 3, 30},
+  {3, 7, 15, 27, 31, 3, 3},     {31, 24, 24, 30, 3, 3, 30},
+  {14, 24, 24, 30, 27, 27, 14}, {31, 3, 6, 6, 12, 12, 12},
+  {14, 27, 27, 14, 27, 27, 14}, {14, 27, 27, 15, 3, 3, 14},
+  {0, 0, 0, 14, 0, 0, 0}
 };
 
-SleepRatioBadge sleep_ratio_badge(LastSleepDurations durations, char decimalSeparator, int maxWidth) {
+SleepRatioBadge sleep_ratio_badge(LastSleepDurations durations, int maxWidth) {
   SleepRatioBadge badge = {.text = "--"};
   if (durations.sleptSeconds > 0 && durations.awakeSeconds >= 0) {
     uint32_t sleep = (uint32_t)durations.sleptSeconds;
     uint64_t tenths = ((uint64_t)durations.awakeSeconds * 10 + sleep / 2) / sleep;
-    snprintf(badge.text, sizeof(badge.text), "%u%c%u", (unsigned)(tenths / 10),
-             decimalSeparator == ',' ? ',' : '.', (unsigned)(tenths % 10));
+    // Keep the leading zero below one. Split the value before formatting
+    // so even the longest ratio fits Pebble's 32-bit printf arguments.
+    snprintf(badge.text, sizeof(badge.text), "%u%u",
+             (unsigned)(tenths / 10), (unsigned)(tenths % 10));
   }
 
   int length = strlen(badge.text);
-  int columns = (maxWidth - 1) / GLYPH_ADVANCE;
-  if (columns >= length) columns = length;
-  else if (columns > 2 && length == columns + 1) --columns;
+  int columns = (maxWidth - 2 * BADGE_PADDING + 1) / GLYPH_ADVANCE;
+  if (columns > length) columns = length;
   if (columns < 1) columns = 1;
   badge.columns = columns;
-  badge.width = GLYPH_ADVANCE * columns + 1;
-  badge.height = 9 + 7 * ((length - 1) / columns);
+  badge.width = GLYPH_ADVANCE * columns - 1 + 2 * BADGE_PADDING;
+  badge.height = GLYPH_HEIGHT + 2 * BADGE_PADDING + (GLYPH_HEIGHT + 1) * ((length - 1) / columns);
   return badge;
 }
 
@@ -42,25 +44,22 @@ void sleep_ratio_draw(GContext *ctx, int x, int y, const SleepRatioBadge *badge,
   graphics_context_set_fill_color(ctx, digits);
 
   int length = strlen(badge->text);
-  for (int start = 0; start < length;) {
-    int remaining = length - start;
-    int count = remaining;
+  for (int start = 0; start < length; start += badge->columns) {
+    int count = length - start;
     if (count > badge->columns) count = badge->columns;
-    // Keep the separator with its digit when a long ratio spans several lines.
-    if (remaining == count + 1 && count > 1) --count;
     int left = x + (w - (GLYPH_ADVANCE * count - 1)) / 2;
     for (int i = 0; i < count; ++i) {
-      const uint8_t *rows = glyphs[strchr(symbols, badge->text[start + i]) - symbols];
-      for (int row = 0; row < 6; ++row) {
+      char ch = badge->text[start + i];
+      const uint8_t *rows = glyphs[ch == '-' ? 10 : ch - '0'];
+      for (int row = 0; row < GLYPH_HEIGHT; ++row) {
         for (int col = 0; col < GLYPH_WIDTH; ++col) {
           if (rows[row] & (1 << (GLYPH_WIDTH - 1 - col))) {
-            graphics_fill_rect(ctx, GRect(left + GLYPH_ADVANCE * i + col, y + 2 + row, 1, 1), 0, GCornerNone);
+            graphics_fill_rect(ctx, GRect(left + GLYPH_ADVANCE * i + col, y + BADGE_PADDING + row, 1, 1), 0, GCornerNone);
           }
         }
       }
     }
-    start += count;
-    y += 7;
+    y += GLYPH_HEIGHT + 1;
   }
 }
 #endif

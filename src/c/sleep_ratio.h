@@ -3,13 +3,13 @@
 
 #ifdef PBL_HEALTH
 typedef struct {
-  char text[13];  // Longest possible ratio is 2147483647.0
+  char text[12];  // Longest possible reading is 21474836470 (in tenths).
   uint8_t columns;
   uint8_t width;
   uint8_t height;
 } SleepRatioBadge;
 
-SleepRatioBadge sleep_ratio_badge(LastSleepDurations durations, char decimalSeparator, int maxWidth);
+SleepRatioBadge sleep_ratio_badge(LastSleepDurations durations, int maxWidth);
 void sleep_ratio_draw(GContext *ctx, int x, int y, const SleepRatioBadge *badge,
                       GColor fill, GColor digits);
 #endif
