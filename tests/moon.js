@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const sun = require('../src/pkjs/suncalc');
-const inside = (x, y) => x*x + y*y <= 11.5**2;
+const outerRadius = 11.5, innerRadius = 9.5;
 
 for (const day of [1, 5, 9, 13, 17, 21, 25, 29]) {
   for (const coords of [null, [48.7, 44.5], [-33.9, 151.2], [0, 0], [90, -180]]) {
@@ -18,18 +18,17 @@ for (const day of [1, 5, 9, 13, 17, 21, 25, 29]) {
     let mismatch = 0;
     for (let y = -12; y <= 12; y++) for (let x = -12; x <= 12; x++) {
       const on = grid[y + 12][x + 12] === '#';
-      if (!inside(x, y)) { assert(!on); continue; }
-      if (!inside(x+1,y) || !inside(x-1,y) || !inside(x,y+1) || !inside(x,y-1)) {
-        assert(on); continue;
-      }
-      const depth = Math.sqrt(11.5**2 - x*x - y*y);
+      const distanceSquared = x*x + y*y;
+      if (distanceSquared > outerRadius**2) { assert(!on); continue; }
+      if (distanceSquared > innerRadius**2) { assert(on); continue; }
+      const depth = Math.sqrt(outerRadius**2 - distanceSquared);
       const lit = z*depth - side*(x*Math.sin(tilt) + y*Math.cos(tilt)) > 0;
       if (lit !== on) mismatch++;
     }
     assert(mismatch <= 5, `${date.toISOString()} ${coords}: ${mismatch} mismatched pixels`);
   }
 }
-console.log('Moon silhouette and bright limb match the reference in all 40 cases.');
+console.log('Two-pixel moon rim and bright limb match the reference in all 40 cases.');
 
 const location = require('../src/pkjs/location');
 const moon = require('../src/pkjs/moon');

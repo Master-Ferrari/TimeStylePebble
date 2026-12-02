@@ -4,7 +4,7 @@
 watchface settings, select **Moon Phase** under **Time & Date**, or **Last
 Sleep / Time Awake** under **Health**. Both fit in the sidebar or bottom bar.
 
-The moon icon draws the illuminated disk on a 23-pixel grid. It updates every
+The moon disk is 23 pixels across with a two-pixel outline. It updates every
 minute with the bright side pointing toward the Sun relative to your local
 horizon. With Moon Phase enabled, the phone sends its position (or the city
 chosen under Location) rounded to 0.1°. The watch keeps calculating offline

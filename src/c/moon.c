@@ -2,6 +2,8 @@
 
 #define MOON_LOCATION_KEY 226
 #define RADIUS 11
+#define DIAMETER (2 * RADIUS + 1)
+#define RIM_WIDTH 2
 
 typedef struct { float x, y, z; } Vector;
 typedef struct { int x, y, z; } Light;
@@ -9,7 +11,7 @@ typedef struct { int x, y, z; } Light;
 static int32_t location = -1;
 static bool locationLoaded;
 static time_t rasterMinute = -1;
-static uint32_t rows[2 * RADIUS + 1];
+static uint32_t rows[DIAMETER];
 
 // Tenths of degrees: (latitude + 90) in the upper bits, (longitude + 180)
 // in the lower twelve. (0, 0) is a valid geographic position.
@@ -95,20 +97,21 @@ static Light moon_light(time_t utc, int32_t packed) {
                  (int)((0.00257f - dot(sun, moon))*1024)};
 }
 
-// Pixel centers inside a radius of 11.5 px. The rim is exactly the outer
-// four-neighbour boundary of this same mask, including the flat pole rows.
+// The rim lies between concentric radii of 11.5 and 9.5 pixels.
+// Only pixels inside the smaller circle depend on the light direction.
 static void rasterize(Light light) {
-  static const uint8_t width[] = {11, 11, 11, 11, 10, 10, 9, 9, 8, 7, 5, 3, 0};
+  static const uint8_t width[RADIUS + 1] = {11, 11, 11, 11, 10, 10, 9, 9, 8, 7, 5, 3};
+  const int inner_diameter = DIAMETER - 2 * RIM_WIDTH;
   for (int y = -RADIUS; y <= RADIUS; ++y) {
     int dy = y < 0 ? -y : y, edge = width[dy];
     uint32_t row = 0;
     for (int x = -edge; x <= edge; ++x) {
-      int dx = x < 0 ? -x : x;
-      bool rim = dy == RADIUS || dx == edge || dx > width[dy + 1];
-      int z = integer_sqrt((529 - 4*(x*x + y*y)) * 16);
-      if (rim || 8*(x*light.x + y*light.y) + z*light.z > 0) {
-        row |= 1u << (x + RADIUS);
+      int distance_sq4 = 4 * (x*x + y*y);
+      if (distance_sq4 <= inner_diameter * inner_diameter) {
+        int z = integer_sqrt((DIAMETER * DIAMETER - distance_sq4) * 16);
+        if (8*(x*light.x + y*light.y) + z*light.z <= 0) continue;
       }
+      row |= 1u << (x + RADIUS);
     }
     rows[y + RADIUS] = row;
   }
@@ -124,7 +127,7 @@ void Moon_update(time_t now) {
 
 void Moon_draw(GContext *ctx, GPoint center, GColor color) {
   graphics_context_set_fill_color(ctx, color);
-  for (int y = 0; y <= 2*RADIUS; ++y) {
+  for (int y = 0; y < DIAMETER; ++y) {
     uint32_t bits = rows[y];
     int x = center.x - RADIUS;
     while (bits) {
